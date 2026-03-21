@@ -12,23 +12,40 @@ export function SchedulingReasoning() {
   const isEmpty = callStatus === 'idle';
 
   return (
-    <Card className="h-full relative overflow-hidden">
-      <div className="absolute inset-0 bg-gradient-to-b from-slate-50 to-transparent pointer-events-none" />
-      <CardHeader className="pb-3 border-b border-slate-200/60">
+    <Card className="h-full relative overflow-hidden glass-panel group shadow-[0_12px_40px_rgba(139,92,246,0.04)]">
+      <div className="absolute inset-0 bg-gradient-to-b from-violet-500/5 to-transparent pointer-events-none" />
+      <CardHeader className="pb-3 border-b border-white/60 bg-white/30">
         <div className="flex items-center gap-2.5">
-          <BrainCircuit className="w-4 h-4 text-primary" />
-          <CardTitle className="text-sm font-semibold tracking-wide text-slate-800">
+          <div className="w-8 h-8 rounded-full bg-violet-500/10 flex items-center justify-center border border-violet-500/20 shadow-sm">
+            <BrainCircuit className="w-4 h-4 text-violet-500" />
+          </div>
+          <CardTitle className="text-[15px] font-bold tracking-wide text-slate-800">
             Scheduling Reasoning
           </CardTitle>
         </div>
       </CardHeader>
       <CardContent className="space-y-5 pt-5 relative z-10">
         {isEmpty ? (
-          <div className="flex flex-col items-center justify-center opacity-60 py-8">
-            <BrainCircuit className="w-8 h-8 text-muted-foreground mb-3 opacity-30" />
-            <p className="text-sm text-slate-500 text-center">
-              Scheduling decisions will appear here
-            </p>
+          <div className="space-y-4 py-2 opacity-80">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="w-2 h-2 rounded-full bg-violet-400 animate-pulse" />
+              <span className="text-[10px] uppercase tracking-widest text-violet-600 font-semibold">Evaluating Logic</span>
+            </div>
+            <div className="space-y-3">
+              {[
+                { step: 'Determining Visit Type', delay: '0s' },
+                { step: 'Applying Timing Rules', delay: '0.2s' },
+                { step: 'Checking Escalation Criteria', delay: '0.4s' }
+              ].map((item, i) => (
+                <div key={i} className="flex items-center gap-3 bg-white/40 p-3 rounded-xl border border-white/50 animate-fade-slide-in" style={{ animationDelay: item.delay, animationFillMode: 'both' }}>
+                  <div className="w-4 h-4 rounded-full border-2 border-slate-200 flex-shrink-0" />
+                  <div className="flex-1">
+                    <p className="text-[12px] font-medium text-slate-600">{item.step}</p>
+                    <div className="h-1.5 w-1/3 bg-slate-100 rounded-full mt-1.5" />
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         ) : (
           <>
@@ -55,7 +72,7 @@ export function SchedulingReasoning() {
                 <p className="text-[10px] uppercase tracking-widest text-slate-500 font-semibold mb-1.5">
                   Reasoning
                 </p>
-                <p className="text-sm text-slate-700 leading-relaxed bg-white border border-slate-200 p-3 rounded-xl shadow-sm">
+                <p className="text-[13px] text-slate-700 leading-relaxed bg-white/60 border border-white/80 p-3.5 rounded-[16px] shadow-sm backdrop-blur-md">
                   {reasoning.selectionRationale}
                 </p>
               </div>
@@ -134,10 +151,10 @@ export function SchedulingReasoning() {
                     <Badge
                       key={v.id}
                       variant="outline"
-                      className={`text-xs px-2.5 py-1 ${
+                      className={`text-xs px-3 py-1.5 rounded-full ${
                         v.id === reasoning.selectedVisitType?.id
                           ? 'bg-primary/10 border-primary/20 text-primary shadow-sm'
-                          : 'bg-slate-50 border-slate-200 text-slate-500'
+                          : 'bg-white/50 border-white/60 text-slate-500 backdrop-blur-md shadow-sm'
                       }`}
                     >
                       {v.id === reasoning.selectedVisitType?.id && (

@@ -26,7 +26,7 @@ function FieldRow({ icon, label, value, variant = 'default' }: FieldRowProps) {
           : variant === 'warning'
           ? 'bg-amber-500/10 border-amber-500/20'
           : isPopulated
-          ? 'bg-white/[0.02] border-white/[0.05] shadow-sm'
+          ? 'bg-white/40 border-white/60 shadow-sm backdrop-blur-md'
           : 'border-transparent opacity-50 grayscale'
       }`}
     >
@@ -38,8 +38,8 @@ function FieldRow({ icon, label, value, variant = 'default' }: FieldRowProps) {
           {label}
         </p>
         <p
-          className={`text-sm ${
-            isPopulated ? 'text-foreground font-medium' : 'text-muted-foreground/60 tracking-wider'
+          className={`text-[13px] ${
+            isPopulated ? 'text-slate-800 font-medium' : 'text-slate-500 tracking-wider'
           }`}
         >
           {displayValue}
@@ -81,13 +81,18 @@ export function CallerContext() {
   const isEmpty = callStatus === 'idle';
 
   return (
-    <Card className="h-full relative overflow-hidden">
-      <div className="absolute inset-0 bg-gradient-to-b from-white/[0.02] to-transparent pointer-events-none" />
-      <CardHeader className="pb-3 border-b border-white/[0.04]">
+    <Card className="h-full relative overflow-hidden glass-panel group shadow-[0_12px_40px_rgba(59,130,246,0.04)]">
+      <div className="absolute inset-0 bg-gradient-to-b from-blue-500/5 to-transparent pointer-events-none" />
+      <CardHeader className="pb-3 border-b border-white/60 bg-white/30">
         <div className="flex items-center justify-between">
-          <CardTitle className="text-sm font-semibold tracking-wide text-foreground">
-            Caller Context
-          </CardTitle>
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-full bg-blue-500/10 flex items-center justify-center border border-blue-500/20 shadow-sm">
+              <User className="w-4 h-4 text-blue-500" />
+            </div>
+            <CardTitle className="text-[15px] font-bold tracking-wide text-slate-800">
+              Caller Context
+            </CardTitle>
+          </div>
           {s.urgencyLevel !== 'routine' && (
             <Badge
               variant={s.urgencyLevel === 'emergent' ? 'destructive' : 'default'}
@@ -105,11 +110,33 @@ export function CallerContext() {
       </CardHeader>
       <CardContent className="space-y-2 pt-4">
         {isEmpty ? (
-          <div className="flex flex-col items-center justify-center opacity-60 py-8">
-            <User className="w-8 h-8 text-muted-foreground mb-3 opacity-30" />
-            <p className="text-sm text-muted-foreground text-center">
-              Caller facts will appear here during a call
-            </p>
+          <div className="space-y-4 py-2 animate-pulse opacity-80">
+            <div className="flex items-center justify-between mb-4">
+              <span className="text-[10px] uppercase tracking-widest text-slate-400 font-semibold">Awaiting Intake</span>
+              <div className="h-4 w-24 bg-blue-500/10 rounded-full" />
+            </div>
+            <div className="space-y-3.5">
+              {[
+                { label: 'Patient Type' },
+                { label: 'Primary Intent' },
+                { label: 'Pregnancy Status' }
+              ].map((field, i) => (
+                <div key={i} className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-full bg-slate-100 flex-shrink-0 border border-white" />
+                  <div className="flex-1 space-y-1.5">
+                    <div className="h-2 w-20 bg-slate-200 rounded-full" />
+                    <div className="h-3 w-32 bg-slate-100 rounded-full" />
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="pt-4 border-t border-white/50 mt-4">
+              <div className="h-2 w-24 bg-slate-200 rounded-full mb-3" />
+              <div className="flex gap-2">
+                <div className="h-6 w-20 bg-slate-100 rounded-full border border-white" />
+                <div className="h-6 w-24 bg-slate-100 rounded-full border border-white" />
+              </div>
+            </div>
           </div>
         ) : (
           <>

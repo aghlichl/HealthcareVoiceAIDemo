@@ -16,8 +16,17 @@ export default function Home() {
         <DemoHeader />
 
         <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8 relative">
-          {/* Ambient depth background */}
-          <div className="fixed inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(60,130,250,0.06),transparent_50%),radial-gradient(ellipse_at_bottom_left,rgba(40,180,160,0.04),transparent_50%)] pointer-events-none" />
+          {/* Premium Ambient depth background */}
+          <div className="fixed inset-0 overflow-hidden pointer-events-none bg-brand-icy/30">
+            {/* Top Right Pink/Lavender Blob */}
+            <div className="absolute -top-[10%] -right-[5%] w-[50%] h-[50%] bg-[#A5A2E8]/20 blur-[120px] rounded-full mix-blend-multiply opacity-80" />
+            {/* Top Left Bright Blue Blob */}
+            <div className="absolute -top-[5%] -left-[10%] w-[40%] h-[40%] bg-[#3C82FA]/15 blur-[120px] rounded-full mix-blend-multiply opacity-70" />
+            {/* Bottom Left Cyan/Teal Blob */}
+            <div className="absolute -bottom-[10%] -left-[5%] w-[45%] h-[45%] bg-[#3CB2C6]/20 blur-[120px] rounded-full mix-blend-multiply opacity-80" />
+            {/* Bottom Right Soft Blue Blob */}
+            <div className="absolute blur-[120px] rounded-full mix-blend-multiply opacity-60 bottom-[0%] right-[5%] w-[40%] h-[40%] bg-[#6BA2E6]/15" />
+          </div>
           
           <div className="max-w-[1600px] mx-auto relative z-10 flex flex-col gap-6">
             {/* Main grid: 3-column layout */}

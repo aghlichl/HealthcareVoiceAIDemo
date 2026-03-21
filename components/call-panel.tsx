@@ -31,7 +31,7 @@ export function CallPanel() {
 
     const provider = new MockVoiceProvider(dispatch);
     provider.setCallbacks({
-      onTranscript: () => {},
+      onTranscript: () => { },
       onStatusChange: (status) => setVoiceStatus(status),
       onCallEnd: () => setVoiceStatus('ended'),
     });
@@ -54,19 +54,26 @@ export function CallPanel() {
     ended: { label: 'Call Ended', color: 'bg-slate-400', icon: <PhoneOff className="w-3 h-3" /> },
   };
 
-  const currentStatus = state.callStatus === 'active' ? statusConfig[voiceStatus] : 
-                        state.callStatus === 'complete' ? statusConfig.ended : statusConfig.idle;
+  const currentStatus = state.callStatus === 'active' ? statusConfig[voiceStatus] :
+    state.callStatus === 'complete' ? statusConfig.ended : statusConfig.idle;
 
   return (
-    <Card className="flex flex-col h-full relative border-primary/20 shadow-[0_0_60px_-15px_rgba(60,130,250,0.1)] bg-white/60 overflow-hidden before:absolute before:inset-0 before:bg-gradient-to-br before:from-primary/5 before:to-transparent before:pointer-events-none">
-      <CardHeader className="relative pb-4 border-b border-slate-200/50">
+    <Card className="flex flex-col h-full relative glass-panel overflow-hidden bg-white/70 border-primary/20 shadow-[0_15px_50px_rgba(30,60,110,0.15),inset_0_1px_1px_rgba(255,255,255,0.9)] before:absolute before:inset-0 before:bg-gradient-to-br before:from-[#4776E6]/10 before:to-[#8E54E9]/5 before:pointer-events-none group rounded-[32px]">
+      <CardHeader className="relative pb-5 border-b border-primary/10">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
-              <Mic className={`w-5 h-5 ${state.callStatus === 'active' ? 'text-primary animate-pulse-glow' : 'text-primary/60'}`} />
+          <div className="flex items-center gap-3.5">
+            <div className={`relative w-11 h-11 rounded-full flex items-center justify-center shrink-0 border transition-all duration-500 ${state.callStatus === 'active' ? 'bg-indigo-50 border-indigo-200 shadow-[0_0_20px_rgba(79,70,229,0.3)]' : 'bg-white/80 backdrop-blur-md border border-white/80 shadow-sm'}`}>
+              {state.callStatus === 'active' && (
+                <>
+                  <div className="absolute inset-[-4px] rounded-full border border-indigo-500/30 animate-ping" style={{ animationDuration: '2s' }} />
+                  <div className="absolute inset-[-8px] rounded-full border border-indigo-500/10 animate-ping" style={{ animationDuration: '3s' }} />
+                  <div className="absolute inset-0 rounded-full bg-indigo-500/20 blur-md animate-pulse" />
+                </>
+              )}
+              <Mic className={`relative z-10 w-5 h-5 ${state.callStatus === 'active' ? 'text-indigo-600' : 'text-slate-500/80'}`} />
             </div>
             <div>
-              <CardTitle className="text-sm font-semibold text-slate-800">
+              <CardTitle className="text-[15px] font-bold tracking-wide text-slate-800">
                 Live Call Session
               </CardTitle>
               <div className="flex items-center gap-1.5 mt-0.5">
@@ -84,11 +91,14 @@ export function CallPanel() {
               <Button
                 onClick={handleStartCall}
                 disabled={!state.currentScenarioId}
-                className="bg-primary hover:bg-primary/90 text-white shadow-md transition-all min-w-[120px]"
+                className="relative overflow-hidden bg-gradient-to-r from-[#4776E6] to-[#8E54E9] hover:opacity-95 text-white shadow-[0_8px_25px_rgba(71,118,230,0.4)] transition-all min-w-[140px] rounded-full font-bold tracking-wide h-10 hover:-translate-y-0.5"
                 size="sm"
               >
-                <Phone className="w-4 h-4 mr-2" />
-                Start Call
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-button-sheen" />
+                <span className="relative z-10 flex items-center shadow-black/10">
+                  <Phone className="w-4 h-4 mr-2" />
+                  Start Call
+                </span>
               </Button>
             ) : (
               <Button
@@ -106,10 +116,10 @@ export function CallPanel() {
 
         {/* Selected scenario hint */}
         {state.currentScenarioId && state.callStatus === 'idle' && (
-          <div className="mt-4 text-xs text-muted-foreground bg-slate-50 border border-slate-100 rounded-lg px-3 py-2.5 flex items-center gap-2">
+          <div className="mx-5 mt-5 text-[13px] text-indigo-800/80 bg-indigo-50/50 backdrop-blur-md border border-indigo-100/60 rounded-xl px-4 py-3 flex items-center gap-2.5 shadow-sm animate-fade-slide-in">
             {(() => {
               const s = findScenario(state.currentScenarioId);
-              return s ? <>{s.icon} <span className="opacity-80">Ready for:</span> <strong className="text-slate-700 font-medium">{s.name}</strong></> : '';
+              return s ? <div className="flex items-center gap-2 w-full"><span className="p-1 bg-white rounded-md shadow-sm">{s.icon}</span> <span className="opacity-80">Ready to initiate:</span> <strong className="text-indigo-900 font-semibold">{s.name}</strong></div> : '';
             })()}
           </div>
         )}
@@ -118,11 +128,19 @@ export function CallPanel() {
       <CardContent className="relative flex-1 min-h-[400px] lg:min-h-0 p-0">
         <div className="absolute inset-0 overflow-y-auto px-5 py-5 transcript-scroll scroll-smooth" ref={scrollRef}>
           {state.transcript.length === 0 && state.callStatus === 'idle' && (
-            <div className="flex flex-col items-center justify-center h-48 text-muted-foreground/60 space-y-4">
-              <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center">
-                <Volume2 className="w-6 h-6 text-slate-400" />
+            <div className="flex flex-col items-center justify-center h-full min-h-[300px] text-slate-500 space-y-5">
+              <div className="relative">
+                <div className="absolute inset-0 rounded-full border-2 border-indigo-200 animate-ping" style={{ animationDuration: '3s' }} />
+                <div className="w-20 h-20 rounded-full bg-white/80 backdrop-blur-xl border border-white shadow-[0_8px_30px_rgba(79,70,229,0.15)] flex items-center justify-center relative z-10">
+                  <Volume2 className="w-8 h-8 text-indigo-400" />
+                </div>
               </div>
-              <p className="text-sm">Select a scenario and start a call</p>
+              <div className="text-center space-y-1">
+                <p className="text-[15px] font-bold tracking-wide text-slate-800">System Ready</p>
+                <p className="text-[13px] tracking-wide text-slate-500 max-w-[200px]">
+                  Select a scenario and click Start Call to begin.
+                </p>
+              </div>
             </div>
           )}
           <div className="space-y-6">
@@ -131,23 +149,20 @@ export function CallPanel() {
               return (
                 <div
                   key={i}
-                  className={`flex gap-3 animate-fade-slide-in ${
-                    isAgent ? '' : 'flex-row-reverse'
-                  }`}
+                  className={`flex gap-3 animate-fade-slide-in ${isAgent ? '' : 'flex-row-reverse'
+                    }`}
                 >
-                  <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 border mt-0.5 ${
-                    isAgent 
-                      ? 'bg-primary/10 border-primary/20 text-primary' 
-                      : 'bg-slate-100 border-slate-200 text-slate-500'
-                  }`}>
-                    {isAgent ? <Heart className="w-3.5 h-3.5" /> : <User className="w-3.5 h-3.5" />}
+                  <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border shadow-sm ${isAgent
+                    ? 'bg-gradient-to-br from-indigo-50 to-indigo-100 border-indigo-200 text-indigo-600'
+                    : 'bg-white border-slate-200 text-slate-500'
+                    }`}>
+                    {isAgent ? <Heart className="w-4 h-4" /> : <User className="w-4 h-4" />}
                   </div>
-                  
-                  <div className={`max-w-[85%] rounded-2xl p-3.5 text-sm leading-relaxed shadow-sm ${
-                    isAgent
-                      ? 'bg-white border border-slate-200 text-slate-800 rounded-tl-sm'
-                      : 'bg-primary/5 border border-primary/10 text-slate-800 rounded-tr-sm'
-                  }`}>
+
+                  <div className={`max-w-[85%] rounded-[24px] px-4 py-3.5 text-[14px] leading-relaxed shadow-sm backdrop-blur-md ${isAgent
+                    ? 'bg-white border border-white/50 text-slate-800 rounded-tl-sm shadow-[0_4px_15px_rgba(0,0,0,0.05)]'
+                    : 'bg-red-100/70 border border-indigo-200/60 text-indigo-950 rounded-tr-sm shadow-[0_4px_15px_rgba(79,70,229,0.08)]'
+                    }`}>
                     {line.text}
                   </div>
                 </div>
