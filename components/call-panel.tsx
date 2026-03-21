@@ -1,21 +1,26 @@
 'use client';
 
-import { useRef, useEffect, useCallback } from 'react';
+import { useRef, useEffect, useCallback, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { useAppState, useAppDispatch } from '@/lib/store';
 import { MockVoiceProvider } from '@/lib/voice/mock-provider';
+import { SCENARIOS } from '@/data/scenarios';
 import { Phone, PhoneOff, Mic, Volume2, Heart, User } from 'lucide-react';
 import { VoiceStatus } from '@/lib/types';
-import { useState } from 'react';
+import type { VoiceProvider } from '@/lib/voice/adapter';
+import { VapiVoiceProvider, getVapiConfig, isVapiAvailable } from '@/lib/voice/vapi-provider';
 
 export function CallPanel() {
   const state = useAppState();
   const dispatch = useAppDispatch();
   const scrollRef = useRef<HTMLDivElement>(null);
-  const providerRef = useRef<MockVoiceProvider | null>(null);
+  const providerRef = useRef<VoiceProvider | null>(null);
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus>('idle');
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const isLive = state.mode === 'live';
+  const vapiReady = isLive ? isVapiAvailable() : true;
 
   // Auto-scroll to bottom when transcript updates
   useEffect(() => {
@@ -24,26 +29,91 @@ export function CallPanel() {
     }
   }, [state.transcript]);
 
-  const handleStartCall = useCallback(() => {
-    if (!state.currentScenarioId) return;
+  useEffect(() => {
+    return () => {
+      providerRef.current?.stop();
+      providerRef.current = null;
+    };
+  }, []);
 
+  const handleStartCall = useCallback(async () => {
+    setErrorMessage(null);
+
+    if (state.mode === 'mock') {
+      if (!state.currentScenarioId) return;
+
+      dispatch({ type: 'START_CALL' });
+
+      const provider = new MockVoiceProvider(dispatch);
+      provider.setCallbacks({
+        onTranscript: () => {},
+        onStatusChange: (status) => setVoiceStatus(status),
+        onCallEnd: () => setVoiceStatus('ended'),
+      });
+      providerRef.current = provider;
+      provider.start(state.currentScenarioId);
+      return;
+    }
+
+    // Live Vapi mode
+    if (!vapiReady) {
+      setErrorMessage('Live Vapi is not configured. Set NEXT_PUBLIC_VAPI_PUBLIC_KEY and NEXT_PUBLIC_VAPI_ASSISTANT_ID.');
+      return;
+    }
+
+    const { publicKey, assistantId } = getVapiConfig();
     dispatch({ type: 'START_CALL' });
 
-    const provider = new MockVoiceProvider(dispatch);
+    const provider = new VapiVoiceProvider(dispatch, publicKey, assistantId);
     provider.setCallbacks({
-      onTranscript: () => { },
+      onTranscript: () => {},
       onStatusChange: (status) => setVoiceStatus(status),
       onCallEnd: () => setVoiceStatus('ended'),
+      onError: (msg) => setErrorMessage(msg),
     });
     providerRef.current = provider;
-    provider.start(state.currentScenarioId);
-  }, [state.currentScenarioId, dispatch]);
+
+    try {
+      await provider.start();
+    } catch (e: unknown) {
+      const msg =
+        typeof e === 'object' && e !== null && 'message' in e
+          ? String((e as { message?: unknown }).message ?? '')
+          : 'Failed to start Live Vapi call.';
+      setErrorMessage(msg);
+      dispatch({ type: 'END_CALL' });
+      dispatch({
+        type: 'SET_POST_CALL_SUMMARY',
+        summary: {
+          summary: 'Live Vapi call failed.',
+          disposition: 'incomplete',
+          bookedAppointment: null,
+          extractedFacts: {},
+          handoffReason: null,
+        },
+      });
+      setVoiceStatus('ended');
+    }
+  }, [dispatch, state.currentScenarioId, state.mode, vapiReady]);
 
   const handleEndCall = useCallback(() => {
     providerRef.current?.stop();
     dispatch({ type: 'END_CALL' });
+    if (state.mode === 'live') {
+      // Ensure the dashboard transitions out of the skeleton state.
+      dispatch({
+        type: 'SET_POST_CALL_SUMMARY',
+        summary: {
+          summary: 'Live Vapi call ended.',
+          disposition: 'incomplete',
+          bookedAppointment: null,
+          extractedFacts: {},
+          handoffReason: null,
+        },
+      });
+    }
     setVoiceStatus('ended');
-  }, [dispatch]);
+  }, [dispatch, state.mode]);
 
   const statusConfig: Record<VoiceStatus, { label: string; color: string; icon: React.ReactNode }> = {
     idle: { label: 'Ready', color: 'bg-slate-400', icon: <Phone className="w-3 h-3" /> },
@@ -56,6 +126,8 @@ export function CallPanel() {
 
   const currentStatus = state.callStatus === 'active' ? statusConfig[voiceStatus] :
     state.callStatus === 'complete' ? statusConfig.ended : statusConfig.idle;
+
+  const title = state.mode === 'live' ? 'Live Voice Agent' : 'Live Call Session';
 
   return (
     <Card className="flex flex-col h-full relative glass-panel overflow-hidden bg-white/70 border-primary/20 shadow-[0_15px_50px_rgba(30,60,110,0.15),inset_0_1px_1px_rgba(255,255,255,0.9)] before:absolute before:inset-0 before:bg-gradient-to-br before:from-[#4776E6]/10 before:to-[#8E54E9]/5 before:pointer-events-none group rounded-[32px]">
@@ -73,9 +145,7 @@ export function CallPanel() {
               <Mic className={`relative z-10 w-5 h-5 ${state.callStatus === 'active' ? 'text-indigo-600' : 'text-slate-500/80'}`} />
             </div>
             <div>
-              <CardTitle className="text-[15px] font-bold tracking-wide text-slate-800">
-                Live Call Session
-              </CardTitle>
+              <CardTitle className="text-[15px] font-bold tracking-wide text-slate-800">{title}</CardTitle>
               <div className="flex items-center gap-1.5 mt-0.5">
                 <div className={`w-1.5 h-1.5 rounded-full ${currentStatus.color}`} />
                 <span className="text-[11px] text-muted-foreground uppercase tracking-widest font-medium">
@@ -90,7 +160,7 @@ export function CallPanel() {
             {state.callStatus !== 'active' ? (
               <Button
                 onClick={handleStartCall}
-                disabled={!state.currentScenarioId}
+                disabled={state.mode === 'mock' ? !state.currentScenarioId : !vapiReady}
                 className="relative overflow-hidden bg-gradient-to-r from-[#4776E6] to-[#8E54E9] hover:opacity-95 text-white shadow-[0_8px_25px_rgba(71,118,230,0.4)] transition-all min-w-[140px] rounded-full font-bold tracking-wide h-10 hover:-translate-y-0.5"
                 size="sm"
               >
@@ -114,8 +184,15 @@ export function CallPanel() {
           </div>
         </div>
 
+        {/* Inline error */}
+        {errorMessage && (
+          <div className="mx-5 mt-4 text-[13px] text-rose-800 bg-rose-50/60 backdrop-blur-md border border-rose-200 rounded-xl px-4 py-3 shadow-sm">
+            {errorMessage}
+          </div>
+        )}
+
         {/* Selected scenario hint */}
-        {state.currentScenarioId && state.callStatus === 'idle' && (
+        {state.mode === 'mock' && state.currentScenarioId && state.callStatus === 'idle' && (
           <div className="mx-5 mt-5 text-[13px] text-indigo-800/80 bg-indigo-50/50 backdrop-blur-md border border-indigo-100/60 rounded-xl px-4 py-3 flex items-center gap-2.5 shadow-sm animate-fade-slide-in">
             {(() => {
               const s = findScenario(state.currentScenarioId);
@@ -136,9 +213,13 @@ export function CallPanel() {
                 </div>
               </div>
               <div className="text-center space-y-1">
-                <p className="text-[15px] font-bold tracking-wide text-slate-800">System Ready</p>
-                <p className="text-[13px] tracking-wide text-slate-500 max-w-[200px]">
-                  Select a scenario and click Start Call to begin.
+                <p className="text-[15px] font-bold tracking-wide text-slate-800">
+                  {state.mode === 'live' ? 'Vapi Ready' : 'System Ready'}
+                </p>
+                <p className="text-[13px] tracking-wide text-slate-500 max-w-[260px]">
+                  {state.mode === 'live'
+                    ? 'Click Start Call to begin Live Vapi voice conversation.'
+                    : 'Select a scenario and click Start Call to begin.'}
                 </p>
               </div>
             </div>
@@ -176,6 +257,5 @@ export function CallPanel() {
 }
 
 function findScenario(id: string) {
-  const { SCENARIOS } = require('@/data/scenarios');
   return SCENARIOS.find((s: { id: string }) => s.id === id) ?? null;
 }
